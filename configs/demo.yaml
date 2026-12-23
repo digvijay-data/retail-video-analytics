@@ -1,0 +1,23 @@
+# The demo: one ceiling camera over a cafe counter and an entrance.
+name: Lobby Cafe
+timezone: UTC
+cameras:
+  - name: Counter camera
+    source: demo
+    # learned with "shopfloor calibrate"
+    person_height: {slope: 0.5965, offset: -0.0264}
+    doors:
+      - name: Main door
+        line: [[0.663, 0.418], [0.82, 0.49]]
+        inside: [0.7, 0.6]
+    zones:
+      - name: Counter
+        kind: queue
+        polygon: [[0.227, 0.694], [0.461, 0.694], [0.508, 0.806], [0.457, 0.889], [0.449, 1.0], [0.205, 1.0]]
+      - name: Behind the counter
+        kind: staff
+        polygon: [[0.0, 0.75], [0.168, 0.75], [0.205, 1.0], [0.0, 1.0]]
+alerts:
+  queue_length: 3
+  queue_seconds: 15
+  unattended_seconds: 30

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shopfloor</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header>
+  <div><h1 id="shop">Shopfloor</h1><p id="sub"></p></div>
+  <nav aria-label="Pages">
+    <button data-page="day" class="on">The day</button>
+    <button data-page="floor">Shop floor</button>
+    <button data-page="shelf">Shelf check</button>
+    <button data-page="setup">Set up</button>
+  </nav>
+</header>
+<main>
+  <section id="day">
+    <div class="row"><label>Day <select id="pick"></select></label><a id="csv" class="link" download>Download CSV</a></div>
+    <div id="kpis" class="kpis"></div>
+    <div class="two">
+      <figure><figcaption><b>People through the door</b><span class="legend"><i class="s1"></i>In <i class="s2"></i>Out</span></figcaption><div id="doorChart" class="chart"></div></figure>
+      <figure><figcaption><b>People at the counter</b><span id="queueNote"></span></figcaption><div id="queueChart" class="chart"></div></figure>
+    </div>
+    <h2>Alerts</h2><div id="alerts"></div>
+    <details><summary>Show the numbers as a table</summary><div id="table"></div></details>
+  </section>
+  <section id="floor" hidden>
+    <div class="row" id="floorBar"></div>
+    <div class="stage"><canvas id="replay"></canvas><img id="live" alt="Camera picture with people hidden" hidden></div>
+    <p id="floorNote" class="note"></p>
+  </section>
+  <section id="shelf" hidden>
+    <div class="row"><span id="samples"></span><label class="button">Use my photo<input type="file" id="photo" accept="image/*" hidden></label>
+      <label>Rows <input type="number" id="rows" min="1" max="20" value="4"></label><label>Columns <input type="number" id="cols" min="1" max="40" value="7"></label></div>
+    <p class="note">Drag the four corners onto the shelf. Each cell is judged on its own.</p>
+    <div class="split"><div class="stage"><canvas id="shelfCanvas"></canvas></div><div id="shelfResult" class="panel"></div></div>
+  </section>
+  <section id="setup" hidden>
+    <p class="note">Load a still from the camera, choose what to draw and click its points. Copy the text into the shop file. The picture stays in this browser.</p>
+    <div class="row"><label class="button">Load a still<input type="file" id="still" accept="image/*" hidden></label>
+      <label>Draw <select id="kind"><option value="door">Door line (2 points, then one inside)</option><option value="queue">Queue area</option><option value="staff">Staff area</option><option value="area">Other area</option><option value="shelf">Shelf (4 corners, clockwise from top left)</option></select></label>
+      <label>Name <input id="itemName" value="Main door"></label><button id="done">Finish shape</button><button id="undo">Undo point</button></div>
+    <div class="split"><div class="stage"><canvas id="setupCanvas"></canvas></div><div class="panel"><pre id="yaml"></pre><button id="copy">Copy</button></div></div>
+  </section>
+</main>
+<div id="tip" role="status" hidden></div>
+<script src="/web/app.js"></script>
+</body>
+</html>

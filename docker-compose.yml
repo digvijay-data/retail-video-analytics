@@ -1,0 +1,14 @@
+# Live cameras. Copy configs/example.yaml to configs/shop.yaml and edit it first.
+services:
+  shopfloor:
+    build: .
+    command: ["serve", "configs/shop.yaml", "--host", "0.0.0.0"]
+    environment:
+      SHOPFLOOR_PASSWORD: ${SHOPFLOOR_PASSWORD:?set a password for the dashboard}
+    volumes:
+      - ./configs:/app/configs:ro
+      - numbers:/app/data
+    ports: ["8000:8000"]
+    restart: unless-stopped
+volumes:
+  numbers:

@@ -1,0 +1,23 @@
+{
+ "photos": 141,
+ "patches": 2167,
+ "empty_patches": 657,
+ "regions": 242,
+ "empty_regions": 90,
+ "patch_sharp": {
+  "auc": 0.992,
+  "empty_found": 0.944,
+  "stocked_called_empty": 0.029
+ },
+ "patch_camera_quality": {
+  "auc": 0.988,
+  "empty_found": 0.933,
+  "stocked_called_empty": 0.043
+ },
+ "region_camera_quality": {
+  "auc": 0.996,
+  "empty_found": 0.944,
+  "stocked_called_empty": 0.013
+ },
+ "baseline_edge_density_auc": 0.964
+}

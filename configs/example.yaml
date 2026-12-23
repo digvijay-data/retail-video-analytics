@@ -1,0 +1,39 @@
+# Copy this file, then draw your own doors, areas and shelves on the "Set up" page.
+# All points are fractions of the picture: [0, 0] is top left, [1, 1] is bottom right.
+name: My shop
+timezone: Asia/Kolkata
+database: data/shopfloor.db
+keep_days: 365
+
+cameras:
+  - name: Entrance
+    source: rtsp://user:password@192.168.1.20:554/stream2   # or a video file
+    fps: 5
+    person_height: {slope: 0.6, offset: -0.03}               # from: shopfloor calibrate
+    doors:
+      - name: Main door
+        line: [[0.30, 0.55], [0.62, 0.55]]   # along the sill
+        inside: [0.45, 0.80]                 # any point on the shop side
+    zones:
+      - name: Till
+        kind: queue
+        polygon: [[0.65, 0.50], [0.95, 0.50], [0.95, 0.90], [0.65, 0.90]]
+      - name: Behind the till
+        kind: staff
+        polygon: [[0.65, 0.30], [0.95, 0.30], [0.95, 0.48], [0.65, 0.48]]
+
+  - name: Aisle 3
+    source: rtsp://user:password@192.168.1.21:554/stream2
+    shelves:
+      - name: Drinks
+        corners: [[0.10, 0.12], [0.88, 0.10], [0.90, 0.85], [0.08, 0.88]]
+        rows: 4      # one per shelf board
+        cols: 8
+
+alerts:
+  queue_length: 4          # people
+  queue_seconds: 30        # for at least this long
+  unattended_seconds: 45   # customers waiting, nobody on the staff side
+  shelf_empty_share: 0.25
+  shelf_seconds: 300
+  webhook: null            # any address that takes JSON, for example a Slack incoming webhook

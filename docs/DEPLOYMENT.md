@@ -33,6 +33,10 @@ docker compose up -d
 The dashboard is on port 8000. Keep it inside the shop's network or put it behind a VPN or a reverse
 proxy with HTTPS. The password travels unencrypted over plain HTTP.
 
+If a camera sends no picture for two minutes (`camera_off_seconds`), an alert says so, because a day with
+a dead camera otherwise looks like a quiet day. Alerts are sent to the webhook up to four times if the
+connection is down.
+
 ## 5. Check the counts before anyone relies on them
 
 Count by hand for half an hour, compare, and move the line if needed. Every door is different. The

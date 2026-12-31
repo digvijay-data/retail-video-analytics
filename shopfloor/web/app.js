@@ -15,7 +15,7 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
 });
 
 /* ---------- the day ---------- */
-const KIND = { queue_long: "Long queue", unattended: "Nobody serving", shelf_empty: "Empty shelf" };
+const KIND = { queue_long: "Long queue", unattended: "Nobody serving", shelf_empty: "Empty shelf", camera_off: "Camera offline" };
 const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("en-GB", { timeZone: shop.timezone, hour: "2-digit", minute: "2-digit" });
 const length = (s) => s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
 

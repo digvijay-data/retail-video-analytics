@@ -65,6 +65,7 @@ class Alerts(Strict):
     unattended_seconds: float = 45
     shelf_empty_share: float = 0.25
     shelf_seconds: float = 300
+    camera_off_seconds: float = 120
     webhook: str | None = None
 
 

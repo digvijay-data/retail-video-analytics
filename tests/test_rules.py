@@ -1,3 +1,6 @@
+import threading
+
+import httpx
 import numpy as np
 import pytest
 from pydantic import ValidationError
@@ -7,6 +10,7 @@ from shopfloor.config import Shop
 from shopfloor.counters import DoorCounter, ZoneMonitor
 from shopfloor.geometry import in_polygon, line_position
 from shopfloor.perspective import Perspective
+from shopfloor.pipeline import CameraPipeline, CameraWorker
 from shopfloor.store import Store
 from shopfloor.tracker import Track, Tracker
 
@@ -163,3 +167,77 @@ def test_bad_config_is_refused(change):
     Shop.model_validate({"name": "s", "cameras": [cam]})
     with pytest.raises(ValidationError):
         Shop.model_validate({"name": "s", "cameras": [cam | change]})
+
+
+def shop_with_queue(**alerts):
+    return Shop.model_validate({"name": "s", "cameras": [{
+        "name": "till", "source": "rtsp://nowhere/1",
+        "zones": [{"name": "Till", "kind": "queue", "polygon": SQUARE}],
+    }], "alerts": {"queue_length": 1, "queue_seconds": 30, "webhook": None} | alerts})
+
+
+def test_time_without_a_picture_does_not_count_as_a_long_queue():
+    shop, store = shop_with_queue(), Store(":memory:")
+    p = CameraPipeline(shop.cameras[0], shop, store)
+    queue = np.array([person(0.5, 0.7)])
+    for i in range(50):  # 10 seconds of queue, then the camera is away for five minutes
+        p.step(queue, 1000 + i * 0.2)
+    p.blind(1310)
+    for i in range(100):
+        p.step(queue, 1310 + i * 0.2)
+    assert store.rows("select * from alerts") == []
+    for i in range(100):
+        p.step(queue, 1330 + i * 0.2)
+    p.blind(1360)  # a short gap changes nothing
+    assert store.rows("select ended from alerts") == [{"ended": None}]
+    p.blind(1500)
+    assert store.rows("select ended from alerts")[0]["ended"] == pytest.approx(1349.8)
+
+
+def test_a_dead_camera_raises_an_alert_and_the_counting_survives_an_error(monkeypatch):
+    shop, store = shop_with_queue(camera_off_seconds=0.05), Store(":memory:")
+    w = CameraWorker(CameraPipeline(shop.cameras[0], shop, store), None)
+    seen, tries = [], []
+
+    def read():
+        tries.append(w.status)
+        if len(tries) == 1:
+            raise RuntimeError("bad frame")
+        seen.extend(store.rows("select kind, ended from alerts"))
+        w.stop_flag.set()
+        return 0
+
+    monkeypatch.setattr(w, "_read", read)
+    w.run()
+    assert tries == ["starting", "error"]
+    assert seen == [{"kind": "camera_off", "ended": None}]
+    assert store.rows("select ended from alerts")[0]["ended"]
+
+
+def test_alerts_left_open_by_a_power_cut_are_closed():
+    store = Store(":memory:")
+    store.occupancy(20, "a", "Till", "queue", 1, 1, 60, 0)
+    store.open_alert(1210, "a", "Till", "queue_long", "x")
+    store.open_alert(5000, "b", "Shelf", "shelf_empty", "x")
+    store.close_left_open()
+    assert [r["ended"] for r in store.rows("select ended from alerts order by id")] == [1260, 5000]
+
+
+@pytest.mark.parametrize(("answers", "posts"), [([503, None, 200], 3), ([404], 1)])
+def test_an_alert_is_sent_again_when_the_connection_was_down(monkeypatch, answers, posts):
+    calls, done = [], threading.Event()
+
+    def post(url, json, timeout):
+        code = answers[len(calls)]
+        calls.append(json["text"])
+        if len(calls) == posts:
+            done.set()
+        if code is None:
+            raise httpx.ConnectError("down")
+        return httpx.Response(code)
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr("shopfloor.alerts.RETRY_AFTER", (0, 0, 0))
+    a = Alarm(Store(":memory:"), "cam", "Till", "queue_long", after=0, webhook="http://hook")
+    a.update(True, 1, "4 people")
+    assert done.wait(5) and calls == ["4 people"] * posts

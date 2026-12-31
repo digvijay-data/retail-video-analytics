@@ -20,6 +20,7 @@ from .tracker import Tracker
 
 log = logging.getLogger(__name__)
 SHELF_EVERY = 10.0
+BLIND_AFTER = 60.0  # seconds without a picture after which an open alert is no longer known to be true
 
 
 class CameraPipeline:
@@ -108,6 +109,11 @@ class CameraPipeline:
                 )
         self._minute = {}
 
+    def blind(self, now: float) -> None:
+        """No picture. Alerts end when the camera last saw them, and must be earned again afterwards."""
+        if self._last is not None and now - self._last >= BLIND_AFTER:
+            self.finish()
+
     def finish(self) -> None:
         self.flush()
         for alarm in self.alarms.values():
@@ -138,25 +144,48 @@ class CameraWorker(threading.Thread):
         self.jpeg: bytes | None = None
         self.status = "starting"
         self.live_source = "://" in pipeline.camera.source
+        a = pipeline.shop.alerts
+        self.offline = Alarm(
+            pipeline.store, self.name, "Camera", "camera_off", a.camera_off_seconds, a.webhook
+        )
 
     def run(self) -> None:
         wait = 1.0
         try:
             while not self.stop_flag.is_set():
-                got_frames = self._read()
+                state = "reconnecting"
+                try:
+                    got_frames = self._read()
+                except Exception:
+                    if not self.live_source:
+                        raise
+                    # One bad frame must not end the counting for the rest of the day.
+                    log.exception("%s: error while reading the camera", self.name)
+                    got_frames, state = 0, "error"
                 if not self.live_source:
                     break
                 wait = 1.0 if got_frames else min(wait * 2, 60)
-                self.status = "reconnecting"
+                self.status = state
                 log.warning("%s: stream lost, next try in %.0f s", self.name, wait)
-                self.stop_flag.wait(wait)
+                self._wait(wait)
         except Exception:
             log.exception("%s: stopped by an error", self.name)
             self.status = "error"
             return
         finally:
             self.pipeline.finish()
+            self.offline.close(time.time())
         self.status = "finished"
+
+    def _wait(self, seconds: float) -> None:
+        until = time.time() + seconds
+        while not self.stop_flag.is_set():
+            now = time.time()
+            self.offline.update(True, now, f"{self.name}: no picture from this camera, nothing is being counted")
+            self.pipeline.blind(now)
+            if now >= until:
+                break
+            self.stop_flag.wait(min(1.0, until - now))
 
     def _read(self) -> int:
         cam = self.pipeline.camera
@@ -187,6 +216,8 @@ class CameraWorker(threading.Thread):
             boxes = self.detector(frame)
             self.pipeline.step(boxes, now, frame)
             self.status = "running"
+            if self.live_source:
+                self.offline.close(now)
             used += 1
             if self.preview:
                 self.jpeg = cv2.imencode(".jpg", hide_people(frame, boxes), [1, 80])[1].tobytes()

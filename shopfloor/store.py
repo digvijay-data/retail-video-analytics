@@ -68,6 +68,13 @@ class Store:
     def close_alert(self, alert_id, ts):
         self.write("update alerts set ended=? where id=?", ts, alert_id)
 
+    def close_left_open(self):
+        """After a crash or a power cut: an alert ended, at the latest, when its camera last counted."""
+        self.write(
+            """update alerts set ended=max(started, coalesce(
+            (select max(minute)*60+60 from occupancy o where o.camera=alerts.camera), started)) where ended is null"""
+        )
+
     def forget_before(self, ts):
         for table, col in (("crossings", "ts"), ("stays", "ts"), ("alerts", "started")):
             self.write(f"delete from {table} where {col} < ?", ts)

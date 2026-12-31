@@ -42,6 +42,7 @@ def serve(a):
     from .api import create_app
 
     shop, store = _open(a.config)
+    store.close_left_open()
     workers = _workers(shop, store, preview=True)
     for w in workers:
         w.start()

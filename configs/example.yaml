@@ -36,4 +36,5 @@ alerts:
   unattended_seconds: 45   # customers waiting, nobody on the staff side
   shelf_empty_share: 0.25
   shelf_seconds: 300
+  camera_off_seconds: 120  # no picture from a live camera
   webhook: null            # any address that takes JSON, for example a Slack incoming webhook

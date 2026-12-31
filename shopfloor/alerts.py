@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 import httpx
 
 log = logging.getLogger(__name__)
+RETRY_AFTER = (5, 30, 120)  # seconds; a shop's internet connection is often away for a moment
 
 
 class Alarm:
@@ -40,9 +42,18 @@ class Alarm:
         body = {"text": message, "camera": self.camera, "place": self.place, "kind": self.kind}
 
         def post():
-            try:
-                httpx.post(self.webhook, json=body, timeout=10).raise_for_status()
-            except httpx.HTTPError as e:
-                log.warning("alert was not delivered: %s", e)
+            for wait in (*RETRY_AFTER, None):
+                try:
+                    answer = httpx.post(self.webhook, json=body, timeout=10)
+                    if answer.is_success:
+                        return
+                    problem = f"HTTP {answer.status_code}"
+                    if answer.status_code < 500 and answer.status_code != 429:
+                        break  # the address itself is wrong, asking again will not help
+                except httpx.HTTPError as e:
+                    problem = type(e).__name__
+                if wait is not None:
+                    time.sleep(wait)
+            log.warning("alert was not delivered (%s): %s", problem, message)
 
         threading.Thread(target=post, daemon=True).start()

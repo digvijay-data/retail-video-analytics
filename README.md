@@ -56,6 +56,7 @@ fresh minutes for the table above. All the counts are in [eval/door_labels.json]
   tested in five rounds, always on photos the model had not seen.
 - How long each person stays is measured but its accuracy was not tested. A person who is hidden for
   a while starts a new stay.
+- A camera that goes dark raises an alert. A camera that keeps sending the same frozen picture does not.
 - Live streaming was tested with a simulated RTSP camera, including a lost connection. No physical
   camera was tested.
 
@@ -124,7 +125,7 @@ pytest
 ruff check .
 ```
 
-34 tests cover the counting rules, alerts, storage, the API and a video file from start to finish. One of
+39 tests cover the counting rules, alerts, a dead camera, storage, the API and a video file from start to finish. One of
 them repeats the published accuracy and fails if it changes.
 
 ## Built with
